@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tech Aura — Explainable Phishing &amp; Social Engineering Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#070B1C;
+    --void-2:#0B1330;
+    --panel:#10193A;
+    --panel-2:#141F4A;
+    --line:#232E5C;
+    --purple:#8B5CF6;
+    --blue:#3B82F6;
+    --text:#F4F6FC;
+    --muted:#9AA6C7;
+    --muted-2:#6C77A6;
+    --safe:#2DD4A7;
+    --warn:#F5A623;
+    --danger:#F0466B;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(900px 500px at 85% -10%, #1a2560 0%, transparent 60%),
+      radial-gradient(700px 500px at 0% 100%, #17124a 0%, transparent 55%),
+      var(--void);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    padding:28px 28px 60px;
+  }
+  .wrap{max-width:1280px;margin:0 auto;}
+
+  /* header */
+  .topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:28px;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:42px;height:42px;border-radius:12px;
+    background:linear-gradient(135deg,var(--purple),var(--blue));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 1px rgba(139,92,246,.35), 0 8px 24px -6px rgba(139,92,246,.55);
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:22px;height:22px;}
+  .brand-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;letter-spacing:.2px;}
+  .brand-sub{font-size:12px;color:var(--muted-2);font-family:'JetBrains Mono',monospace;letter-spacing:.4px;text-transform:uppercase;}
+  .pill{
+    font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);
+    border:1px solid var(--line);background:rgba(255,255,255,0.02);
+    padding:7px 13px;border-radius:100px;display:flex;align-items:center;gap:7px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--safe);box-shadow:0 0 8px var(--safe);}
+
+  h1.title{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:clamp(26px,3.4vw,38px);line-height:1.12;margin:0 0 10px;
+    letter-spacing:-.3px;
+  }
+  h1.title .accent{
+    background:linear-gradient(90deg,#C4B5FD,#93C5FD);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  p.lede{color:var(--muted);font-size:15px;max-width:640px;line-height:1.55;margin:0 0 30px;}
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:start;}
+  @media (max-width:980px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:16px;padding:22px;
+  }
+  .card + .card{margin-top:22px;}
+  .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .card-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;display:flex;align-items:center;gap:9px;}
+  .card-title svg{width:16px;height:16px;color:var(--purple);flex-shrink:0;}
+  .card-note{font-size:11.5px;color:var(--muted-2);font-family:'JetBrains Mono',monospace;}
+
+  label.field-label{font-size:12px;color:var(--muted);display:block;margin:0 0 7px;font-weight:500;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+  input[type=text], textarea{
+    width:100%;background:#0A1230;border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-family:'Inter',sans-serif;font-size:13.5px;padding:11px 13px;
+    outline:none;resize:vertical;transition:border-color .15s;
+  }
+  input[type=text]:focus, textarea:focus{border-color:var(--purple);}
+  textarea{min-height:190px;line-height:1.6;}
+  ::placeholder{color:var(--muted-2);}
+
+  .examples{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;}
+  .chip-btn{
+    font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.03);
+    border:1px solid var(--line);padding:7px 12px;border-radius:8px;cursor:pointer;
+    transition:.15s; font-family:'Inter',sans-serif;
+  }
+  .chip-btn:hover{border-color:var(--purple);color:var(--text);background:rgba(139,92,246,.08);}
+
+  .actions{display:flex;gap:10px;margin-top:16px;}
+  .btn-primary{
+    flex:1;background:linear-gradient(90deg,var(--purple),var(--blue));
+    color:#fff;border:none;border-radius:10px;padding:13px 18px;font-weight:600;font-size:14px;
+    cursor:pointer;font-family:'Space Grotesk',sans-serif;display:flex;align-items:center;justify-content:center;gap:9px;
+    box-shadow:0 10px 24px -10px rgba(139,92,246,.6);transition:transform .12s, box-shadow .12s;
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 14px 28px -10px rgba(139,92,246,.75);}
+  .btn-primary:active{transform:translateY(0px);}
+  .btn-primary svg{width:16px;height:16px;}
+  .btn-ghost{
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+    border-radius:10px;padding:13px 16px;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  .btn-ghost:hover{color:var(--text);border-color:var(--muted-2);}
+
+  /* result / explanation trace */
+  .empty-state{
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    padding:46px 20px;color:var(--muted-2);
+  }
+  .empty-state svg{width:34px;height:34px;margin-bottom:12px;opacity:.5;}
+  .empty-state .t1{font-size:13.5px;color:var(--muted);margin-bottom:4px;}
+  .empty-state .t2{font-size:12px;max-width:280px;line-height:1.5;}
+
+  .trace-text{
+    font-size:14px;line-height:2;color:var(--text);white-space:pre-wrap;
+    font-family:'Inter',sans-serif;
+  }
+  mark{
+    border-radius:4px;padding:1px 3px;cursor:help;font-weight:600;color:#fff;
+    text-decoration:none; border-bottom:2px solid rgba(255,255,255,.4);
+  }
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);}
+  .legend-item{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);}
+  .legend-swatch{width:10px;height:10px;border-radius:3px;}
+
+  /* verdict card */
+  .verdict-row{display:flex;align-items:center;gap:20px;}
+  .gauge-wrap{position:relative;width:128px;height:128px;flex-shrink:0;}
+  .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .gauge-score{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;line-height:1;}
+  .gauge-max{font-size:10px;color:var(--muted-2);font-family:'JetBrains Mono',monospace;}
+
+  .verdict-info{flex:1;}
+  .verdict-badge{
+    display:inline-flex;align-items:center;gap:7px;font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:16px;padding:5px 0;
+  }
+  .verdict-desc{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:6px;}
+
+  .bars{margin-top:6px;}
+  .bar-row{margin-bottom:13px;}
+  .bar-row:last-child{margin-bottom:0;}
+  .bar-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;}
+  .bar-top .name{color:var(--text);font-weight:500;}
+  .bar-top .val{color:var(--muted-2);font-family:'JetBrains Mono',monospace;font-size:11px;}
+  .bar-track{height:7px;border-radius:100px;background:#0A1230;overflow:hidden;border:1px solid var(--line);}
+  .bar-fill{height:100%;border-radius:100px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+
+  .why-list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:9px;}
+  .why-list li{
+    font-size:12.5px;color:var(--muted);line-height:1.5;padding-left:18px;position:relative;
+  }
+  .why-list li::before{
+    content:"";position:absolute;left:0;top:6px;width:7px;height:7px;border-radius:2px;
+  }
+
+  /* history */
+  .hist-item{
+    display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:10px;cursor:pointer;
+    transition:.12s; border:1px solid transparent;
+  }
+  .hist-item:hover{background:rgba(255,255,255,.03);border-color:var(--line);}
+  .hist-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .hist-text{flex:1;min-width:0;}
+  .hist-snippet{font-size:12.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .hist-meta{font-size:10.5px;color:var(--muted-2);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+  .hist-score{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;flex-shrink:0;}
+  .hist-empty{font-size:12px;color:var(--muted-2);text-align:center;padding:18px 0;}
+
+  footer{margin-top:34px;text-align:center;font-size:11.5px;color:var(--muted-2);font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Tech Aura</div>
+        <div class="brand-sub">Explainable Threat Detection</div>
+      </div>
+    </div>
+    <div class="pill"><span class="dot"></span> Prototype — heuristic engine, offline demo</div>
+  </div>
+
+  <h1 class="title">See <span class="accent">why</span> a message is flagged<br/>— not just that it is.</h1>
+  <p class="lede">Paste a suspicious email, SMS, or chat message below. The engine scores it for phishing and social-engineering risk and highlights the exact phrases and links behind the verdict, in plain language.</p>
+
+  <div class="grid">
+    <!-- LEFT: analyzer -->
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            Message to analyze
+          </div>
+          <span class="card-note">channel-agnostic</span>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label class="field-label">Sender (optional)</label>
+            <input type="text" id="senderInput" placeholder="e.g. security@paypa1-support.com" />
+          </div>
+          <div>
+            <label class="field-label">Channel</label>
+            <input type="text" id="channelInput" placeholder="Email / SMS / Chat" value="Email" />
+          </div>
+        </div>
+
+        <label class="field-label">Message body</label>
+        <textarea id="messageInput" placeholder="Paste the message text here…"></textarea>
+
+        <div class="examples">
+          <button class="chip-btn" onclick="loadExample('suspend')">Try: Account suspended</button>
+          <button class="chip-btn" onclick="loadExample('gift')">Try: Gift card request</button>
+          <button class="chip-btn" onclick="loadExample('legit')">Try: Legitimate email</button>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" onclick="runAnalysis()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            Analyze message
+          </button>
+          <button class="btn-ghost" onclick="clearAll()">Clear</button>
+        </div>
+      </div>
+
+      <div class="card" id="traceCard">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.663 17h4.673M12 3v1m6.364 1.636-.707.707M21 12h-1M4 12H3m3.343-5.657-.707-.707M12 8a4 4 0 0 0-2 7.464V17h4v-1.536A4 4 0 0 0 12 8Z"/></svg>
+            Explanation trace
+          </div>
+          <span class="card-note" id="traceNote">awaiting input</span>
+        </div>
+        <div id="traceBody">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <div class="t1">No message analyzed yet</div>
+            <div class="t2">Run the analyzer to see suspicious phrases and links highlighted directly in the message.</div>
+          </div>
+        </div>
+        <div class="legend" id="legendRow" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: verdict + history -->
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 5.2 3.4 9 8 10 4.6-1 8-4.8 8-10V6l-8-4Z"/></svg>
+            Risk verdict
+          </div>
+        </div>
+        <div class="verdict-row">
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 128 128" width="128" height="128">
+              <circle cx="64" cy="64" r="54" fill="none" stroke="#0A1230" stroke-width="12"/>
+              <circle id="gaugeArc" cx="64" cy="64" r="54" fill="none" stroke="#2DD4A7" stroke-width="12"
+                stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="339.3"
+                transform="rotate(-90 64 64)" style="transition:stroke-dashoffset .6s ease, stroke .3s;"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-score" id="scoreText">—</div>
+              <div class="gauge-max">/ 100</div>
+            </div>
+          </div>
+          <div class="verdict-info">
+            <div class="verdict-badge" id="verdictBadge">Awaiting analysis</div>
+            <div class="verdict-desc" id="verdictDesc">Paste a message on the left and click Analyze to generate a risk score and explanation.</div>
+          </div>
+        </div>
+
+        <ul class="why-list" id="whyList"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 5-8"/></svg>
+            Signal breakdown
+          </div>
+        </div>
+        <div class="bars" id="barsWrap">
+          <div style="font-size:12px;color:var(--muted-2);">Run an analysis to populate signal weights.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+            Session history
+          </div>
+          <span class="card-note" id="histCount">0 analyzed</span>
+        </div>
+        <div id="historyWrap">
+          <div class="hist-empty">Analyzed messages will appear here.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Tech Aura · Explainable AI-Powered Phishing &amp; Social Engineering Threat Detection · Rule-based demo engine, standing in for the trained transformer + SHAP pipeline described in the pitch</footer>
+</div>
+
+<script>
+const CATS = {
+  urgency: { label:'Urgency & Pressure', color:'#F5A623',
+    patterns:[/\burgent(ly)?\b/i,/\bimmediately\b/i,/act\s+now/i,/act\s+fast/i,/within\s+(24|12|2)\s*hours?/i,
+      /final\s+notice/i,/account\s+will\s+be\s+(suspended|closed|locked|terminated)/i,/expires?\s+(today|soon)/i,
+      /limited\s+time/i,/right\s+away/i,/as\s+soon\s+as\s+possible/i,/before\s+it'?s\s+too\s+late/i] },
+  credential: { label:'Credential / Identity Request', color:'#F0466B',
+    patterns:[/verify\s+your\s+(password|account|identity|information)/i,/confirm\s+your\s+(password|account|identity)/i,
+      /enter\s+your\s+password/i,/social\s+security\s+number/i,/\bssn\b/i,/one[-\s]?time\s+password/i,/\botp\b/i,
+      /login\s+credentials/i,/update\s+your\s+billing/i,/re-?enter\s+your\s+details/i,/click\s+here\s+to\s+(verify|confirm|login|sign\s*in)/i] },
+  financial: { label:'Financial / Payment Request', color:'#F0466B',
+    patterns:[/wire\s+transfer/i,/gift\s+card/i,/bitcoin|crypto(currency)?/i,/routing\s+number/i,
+      /bank\s+account\s+(number|details)/i,/western\s+union/i,/invoice\s+attached/i,/send\s+payment/i,/processing\s+fee/i] },
+  greeting: { label:'Generic / Impersonal Greeting', color:'#8B5CF6',
+    patterns:[/dear\s+(customer|user|valued\s+customer|account\s+holder|sir\s*\/?\s*madam|member)\b/i] },
+  authority: { label:'Authority Impersonation', color:'#3B82F6',
+    patterns:[/\bIT\s+department\b/i,/\bIRS\b/i,/security\s+team/i,/support\s+team/i,/HR\s+department/i,/help\s*desk/i,/compliance\s+department/i] },
+};
+const CAT_CAP = { urgency:34, credential:42, financial:38, greeting:12, authority:16, link:40 };
+const CAT_STEP = { urgency:17, credential:21, financial:19, greeting:12, authority:16, link:20 };
+
+const LINK_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+const SHORTENERS = /^https?:\/\/(www\.)?(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|ow\.ly|buff\.ly|rebrand\.ly)(\/|$)/i;
+const SUS_TLD = /\.(xyz|top|click|loan|country|gq|tk|work|fit|zip|kim)(\/|$|\?)/i;
+const IP_URL = /https?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/i;
+
+let history = [];
+let histId = 0;
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function findMatches(text){
+  let matches = [];
+  for (const key in CATS){
+    const cat = CATS[key];
+    cat.patterns.forEach(re=>{
+      const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+      let m;
+      while((m = g.exec(text)) !== null){
+        matches.push({ start:m.index, end:m.index+m[0].length, cat:key, label:cat.label, color:cat.color, reason: reasonFor(key, m[0]) });
+        if (m[0].length === 0) g.lastIndex++;
+      }
+    });
+  }
+  // links
+  let lm;
+  const g = new RegExp(LINK_RE.source, 'gi');
+  while((lm = g.exec(text)) !== null){
+    const url = lm[0];
+    let reason = null;
+    if (IP_URL.test(url)) reason = 'Raw IP address link — legitimate services rarely link via bare IPs.';
+    else if (SHORTENERS.test(url)) reason = 'Shortened link hides the real destination domain.';
+    else if (SUS_TLD.test(url)) reason = 'Uncommon top-level domain often used for disposable phishing infrastructure.';
+    else if (/^http:\/\//i.test(url)) reason = 'Unencrypted (http://) link — sensitive forms should always use https.';
+    if (reason){
+      matches.push({ start:lm.index, end:lm.index+url.length, cat:'link', label:'Suspicious Link', color:'#3B82F6', reason });
+    }
+  }
+  // sort + drop overlaps (keep first-found, longer wins on tie)
+  matches.sort((a,b)=> a.start - b.start || (b.end-b.start)-(a.end-a.start));
+  let clean = [];
+  let lastEnd = -1;
+  matches.forEach(m=>{
+    if (m.start >= lastEnd){ clean.push(m); lastEnd = m.end; }
+  });
+  return clean;
+}
+
+function reasonFor(cat, snippet){
+  const map = {
+    urgency: 'Creates artificial time pressure to short-circuit careful judgment.',
+    credential: 'Requests credentials or identity data a legitimate sender would not ask for by message.',
+    financial: 'Requests money movement or payment — a hallmark of BEC and gift-card scams.',
+    greeting: 'Generic salutation suggests a mass-sent message rather than a personal one.',
+    authority: 'Invokes an authority figure or department to pressure compliance.',
+  };
+  return map[cat] || 'Flagged pattern.';
+}
+
+function buildTrace(text, matches){
+  if (matches.length === 0) return escapeHtml(text);
+  let out = '';
+  let cursor = 0;
+  matches.forEach(m=>{
+    out += escapeHtml(text.slice(cursor, m.start));
+    const seg = escapeHtml(text.slice(m.start, m.end));
+    out += `<mark style="background:${m.color}33;border-bottom-color:${m.color};color:#fff;" title="${escapeHtml(m.label)}: ${escapeHtml(m.reason)}">${seg}</mark>`;
+    cursor = m.end;
+  });
+  out += escapeHtml(text.slice(cursor));
+  return out;
+}
+
+function scoreFromMatches(matches, sender){
+  let catCounts = {};
+  matches.forEach(m=>{ catCounts[m.cat] = (catCounts[m.cat]||0) + 1; });
+  let breakdown = {};
+  let total = 0;
+  Object.keys(CAT_CAP).forEach(key=>{
+    const count = catCounts[key] || 0;
+    const pts = Math.min(count * CAT_STEP[key], CAT_CAP[key]);
+    breakdown[key] = pts;
+    total += pts;
+  });
+  // sender heuristic: lookalike domain (digit/letter substitution) or free-mail claiming to be a company
+  let senderFlag = null;
+  if (sender && sender.includes('@')){
+    const domain = sender.split('@')[1] || '';
+    if (/[0-9]/.test(domain.split('.')[0]) && /paypal|amazon|apple|microsoft|bank|google|netflix/i.test(domain)){
+      senderFlag = 'Sender domain uses number/letter substitution to mimic a trusted brand.';
+      total += 14;
+    } else if (/-support|-security|-verify|-team/i.test(domain)){
+      senderFlag = 'Sender domain adds suffixes (e.g. "-support") to appear official without being the real domain.';
+      total += 10;
+    }
+  }
+  total = Math.max(0, Math.min(100, Math.round(total)));
+  return { total, breakdown, senderFlag };
+}
+
+function verdictFor(score){
+  if (score >= 60) return { label:'High Risk', color:'#F0466B', desc:'Multiple strong phishing / social-engineering signals detected. Treat as malicious — do not click links, reply, or share information.' };
+  if (score >= 25) return { label:'Suspicious', color:'#F5A623', desc:'Some concerning patterns found. Verify the sender through a separate, trusted channel before acting on this message.' };
+  return { label:'Likely Safe', color:'#2DD4A7', desc:'No strong phishing or social-engineering signals detected in this message.' };
+}
+
+function runAnalysis(){
+  const text = document.getElementById('messageInput').value.trim();
+  const sender = document.getElementById('senderInput').value.trim();
+  const channel = document.getElementById('channelInput').value.trim() || 'Email';
+  if (!text){ document.getElementById('messageInput').focus(); return; }
+
+  const matches = findMatches(text);
+  const { total, breakdown, senderFlag } = scoreFromMatches(matches, sender);
+  const verdict = verdictFor(total);
+
+  renderTrace(text, matches);
+  renderVerdict(total, verdict);
+  renderWhy(matches, senderFlag);
+  renderBars(breakdown);
+  pushHistory(text, total, verdict, channel);
+}
+
+function renderTrace(text, matches){
+  document.getElementById('traceBody').innerHTML = `<div class="trace-text">${buildTrace(text, matches)}</div>`;
+  document.getElementById('traceNote').textContent = matches.length + ' signal' + (matches.length===1?'':'s') + ' found';
+
+  const seen = {};
+  matches.forEach(m=>{ seen[m.cat] = {label:m.label, color:m.color}; });
+  const legend = document.getElementById('legendRow');
+  if (Object.keys(seen).length){
+    legend.style.display = 'flex';
+    legend.innerHTML = Object.values(seen).map(s=>
+      `<div class="legend-item"><span class="legend-swatch" style="background:${s.color}"></span>${s.label}</div>`
+    ).join('');
+  } else {
+    legend.style.display = 'none';
+  }
+}
+
+function renderVerdict(score, verdict){
+  const circumference = 339.3;
+  const offset = circumference - (score/100)*circumference;
+  const arc = document.getElementById('gaugeArc');
+  arc.style.stroke = verdict.color;
+  arc.style.strokeDashoffset = offset;
+  document.getElementById('scoreText').textContent = score;
+  document.getElementById('scoreText').style.color = verdict.color;
+  document.getElementById('verdictBadge').textContent = verdict.label;
+  document.getElementById('verdictBadge').style.color = verdict.color;
+  document.getElementById('verdictDesc').textContent = verdict.desc;
+}
+
+function renderWhy(matches, senderFlag){
+  const list = document.getElementById('whyList');
+  const uniq = {};
+  matches.forEach(m=>{ uniq[m.label] = m.color; });
+  let items = Object.keys(uniq).map(label=>{
+    const example = matches.find(m=>m.label===label);
+    return `<li><span style="background:${uniq[label]}" class="why-list-dot" style="position:absolute;"></span><strong style="color:#fff;">${escapeHtml(label)}:</strong> ${escapeHtml(example.reason)}</li>`;
+  });
+  if (senderFlag) items.push(`<li><strong style="color:#fff;">Sender Address:</strong> ${escapeHtml(senderFlag)}</li>`);
+  if (items.length === 0) items.push(`<li>No suspicious phrases, links, or sender patterns matched. This does not guarantee safety — stay alert for context the engine can't see.</li>`);
+  list.innerHTML = items.join('');
+  // fix dot color per li via inline style already set; add ::before override
+  Array.from(list.children).forEach((li,i)=>{
+    const color = Object.values(uniq)[i];
+    if (color) li.style.setProperty('--dotc', color);
+  });
+  list.querySelectorAll('li').forEach((li)=>{
+    li.style.position='relative';
+  });
+}
+
+function renderBars(breakdown){
+  const wrap = document.getElementById('barsWrap');
+  const rows = Object.keys(CAT_CAP).map(key=>{
+    const label = key === 'link' ? 'Suspicious Link' : CATS[key].label;
+    const color = key === 'link' ? '#3B82F6' : CATS[key].color;
+    const pts = breakdown[key] || 0;
+    const pct = Math.round((pts / CAT_CAP[key]) * 100);
+    return `<div class="bar-row">
+      <div class="bar-top"><span class="name">${label}</span><span class="val">${pts} / ${CAT_CAP[key]} pts</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color};"></div></div>
+    </div>`;
+  }).join('');
+  wrap.innerHTML = rows;
+}
+
+function pushHistory(text, score, verdict, channel){
+  histId++;
+  history.unshift({ id:histId, snippet:text.slice(0,64).replace(/\s+/g,' '), score, verdict, channel, text, sender:document.getElementById('senderInput').value.trim() });
+  history = history.slice(0, 8);
+  renderHistory();
+}
+
+function renderHistory(){
+  const wrap = document.getElementById('historyWrap');
+  document.getElementById('histCount').textContent = history.length + ' analyzed';
+  if (history.length === 0){ wrap.innerHTML = '<div class="hist-empty">Analyzed messages will appear here.</div>'; return; }
+  wrap.innerHTML = history.map(h=>`
+    <div class="hist-item" onclick="loadHistory(${h.id})">
+      <div class="hist-dot" style="background:${h.verdict.color}"></div>
+      <div class="hist-text">
+        <div class="hist-snippet">${escapeHtml(h.snippet)}${h.text.length>64?'…':''}</div>
+        <div class="hist-meta">${h.channel} · ${h.verdict.label}</div>
+      </div>
+      <div class="hist-score" style="color:${h.verdict.color}">${h.score}</div>
+    </div>
+  `).join('');
+}
+
+function loadHistory(id){
+  const h = history.find(x=>x.id===id);
+  if (!h) return;
+  document.getElementById('messageInput').value = h.text;
+  document.getElementById('senderInput').value = h.sender || '';
+  document.getElementById('channelInput').value = h.channel;
+  runAnalysis();
+}
+
+function clearAll(){
+  document.getElementById('messageInput').value = '';
+  document.getElementById('senderInput').value = '';
+  document.getElementById('channelInput').value = 'Email';
+  document.getElementById('traceBody').innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <div class="t1">No message analyzed yet</div>
+      <div class="t2">Run the analyzer to see suspicious phrases and links highlighted directly in the message.</div>
+    </div>`;
+  document.getElementById('legendRow').style.display = 'none';
+  document.getElementById('traceNote').textContent = 'awaiting input';
+  document.getElementById('scoreText').textContent = '—';
+  document.getElementById('scoreText').style.color = '#F4F6FC';
+  document.getElementById('gaugeArc').style.strokeDashoffset = 339.3;
+  document.getElementById('gaugeArc').style.stroke = '#2DD4A7';
+  document.getElementById('verdictBadge').textContent = 'Awaiting analysis';
+  document.getElementById('verdictBadge').style.color = '#F4F6FC';
+  document.getElementById('verdictDesc').textContent = 'Paste a message on the left and click Analyze to generate a risk score and explanation.';
+  document.getElementById('whyList').innerHTML = '';
+  document.getElementById('barsWrap').innerHTML = '<div style="font-size:12px;color:var(--muted-2);">Run an analysis to populate signal weights.</div>';
+}
+
+const EXAMPLES = {
+  suspend: { sender:'security@paypa1-support.com', channel:'Email', text:
+`Dear Customer,
+
+We detected unusual activity on your account. Your account will be suspended within 24 hours unless you verify your identity immediately.
+
+Click here to confirm your account and re-enter your password: http://paypal-secure-verify.top/login
+
+Failure to act now will result in permanent suspension.
+
+PayPal Security Team` },
+  gift: { sender:'ceo.office@company-corp.net', channel:'Chat', text:
+`Hi, are you at your desk? I need a favor urgently but I'm stuck in a meeting and can't call.
+
+Can you buy 5 x $100 Amazon gift cards and send me the codes right away? I'll reimburse you today. This is time-sensitive, please don't mention it to anyone else on the team yet.
+
+Thanks,
+CEO` },
+  legit: { sender:'no-reply@calendar.company.com', channel:'Email', text:
+`Hi team,
+
+Quick reminder that our Q3 planning sync is tomorrow at 10:00 AM in the main conference room. Agenda and slides are attached to the calendar invite.
+
+Let me know if you can't make it and we'll share notes afterward.
+
+Thanks,
+Priya` },
+};
+
+function loadExample(key){
+  const ex = EXAMPLES[key];
+  document.getElementById('senderInput').value = ex.sender;
+  document.getElementById('channelInput').value = ex.channel;
+  document.getElementById('messageInput').value = ex.text;
+  runAnalysis();
+}
+</script>
+</body>
+</html>
